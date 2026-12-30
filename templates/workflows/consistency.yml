@@ -1,0 +1,35 @@
+name: CMDB consistency
+run-name: "Consistency · ${{ github.ref_name }}"
+on:
+  push:
+    branches:
+      - 'cmdb/candidate/**'
+      - main
+  pull_request:
+    branches:
+      - main
+permissions:
+  contents: read
+concurrency:
+  group: consistency-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  consistency:
+    name: consistency
+    if: github.repository_id == '@REPO_ID@' && github.repository == '@REPOSITORY@'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the exact candidate commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Rebuild topology from facts and compare byte for byte
+        run: python3 scripts/topology.py verify
+      - name: Facts, reviewed project grants, references and vault
+        run: |
+          python3 -m venv "$RUNNER_TEMP/contract"
+          "$RUNNER_TEMP/contract/bin/python" -m pip install --only-binary=:all: jsonschema==4.26.0
+          "$RUNNER_TEMP/contract/bin/python" scripts/infra.py check --schema
+      - name: Instance tests
+        run: python3 -m unittest discover -s tests -v

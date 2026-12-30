@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.age binary
+*.cer binary
+*.der binary

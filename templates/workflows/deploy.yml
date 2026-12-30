@@ -1,0 +1,91 @@
+name: Private lifecycle
+run-name: "${{ inputs.operation }} · ${{ inputs.project }}/${{ inputs.component }} → ${{ inputs.target }} · ${{ inputs.version }} · ${{ inputs.source }} · launch=${{ inputs.launch }}"
+on:
+  workflow_dispatch:
+    inputs:
+      project: {type: string, required: true}
+      component: {type: string, required: true}
+      target: {type: string, required: true}
+      version: {type: string, required: true}
+      operation: {type: choice, options: [build, deploy, start, stop, restart, status], required: true}
+      source: {type: choice, options: [source, artifact, none], default: source, required: true}
+      artifact_id: {type: string, required: false, default: ""}
+      launch: {type: boolean, default: false, required: true}
+permissions:
+  contents: read
+  actions: read
+jobs:
+  select:
+    if: >-
+      github.repository_id == '@REPO_ID@' && github.repository == '@REPOSITORY@' &&
+      github.actor_id == '@OWNER_ID@' && github.triggering_actor == '@OWNER@' &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      runner: ${{ steps.route.outputs.runner }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - id: route
+        run: python3 scripts/guard.py --select
+        env:
+          GH_TOKEN: ${{ github.token }}
+  execute:
+    needs: select
+    runs-on: ${{ needs.select.outputs.runner }}
+    timeout-minutes: 60
+    env:
+      PROJECT: ${{ inputs.project }}
+      COMPONENT: ${{ inputs.component }}
+      TARGET: ${{ inputs.target }}
+      VERSION: ${{ inputs.version }}
+      OPERATION: ${{ inputs.operation }}
+      SOURCE: ${{ inputs.source }}
+      ARTIFACT_ID: ${{ inputs.artifact_id }}
+      LAUNCH: ${{ inputs.launch }}
+      PYTHONUTF8: "1"
+      GH_PROMPT_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Authorize private operation
+        id: authorized
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${RUNNER_OS:-}" = "Windows" ]; then
+            powershell.exe -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File scripts/windows/bridge-job.ps1 -Phase authorize
+          else
+            python3 scripts/guard.py --prepare
+          fi
+      - name: Execute lifecycle operation
+        id: lifecycle
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INFRA_PROJECT_READ: ${{ secrets.INFRA_PROJECT_READ }}
+        run: |
+          if [ "${RUNNER_OS:-}" = "Windows" ]; then
+            powershell.exe -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File scripts/windows/bridge-job.ps1 -Phase execute
+          else
+            python3 scripts/execute.py
+          fi
+      - name: Upload build bundle
+        if: inputs.operation == 'build'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ steps.lifecycle.outputs.artifact }}
+          path: ${{ steps.lifecycle.outputs.bundle }}
+          if-no-files-found: error
+          retention-days: 3
+      - name: Upload lifecycle receipt
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: receipt-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.lifecycle.outputs.receipt }}
+          if-no-files-found: error
+          retention-days: 3

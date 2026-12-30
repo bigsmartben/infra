@@ -1,0 +1,61 @@
+name: CI
+on:
+  push:
+    branches: [main, "issue-*"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Check contracts and run unit tests
+        shell: bash
+        run: |
+          uv run --no-project --with jsonschema --with cryptography python scripts/infra.py check --schema
+          uv run --no-project --with jsonschema --with cryptography python -m unittest discover -s tests -v
+      - name: Verify isolated install-skill idempotency and local-edit protection
+        shell: bash
+        run: |
+          uv run --no-project python - <<'PY'
+          import json, os, subprocess, sys, tempfile
+          from pathlib import Path
+          with tempfile.TemporaryDirectory() as tmp:
+              env = dict(os.environ, HOME=tmp, USERPROFILE=tmp)
+              subprocess.run(["uvx", "--no-cache", "--from", ".", "install-skill"], check=True, env=env)
+              subprocess.run(["uvx", "--no-cache", "--from", ".", "install-skill"], check=True, env=env)
+              skill = Path(tmp) / ".agents" / "skills" / "infra" / "SKILL.md"
+              assert skill.is_file(), f"Missing {skill}"
+              for entry in ("scripts/guard.py", "templates/workflows/deploy.yml", "templates/execute.py"):
+                  assert (skill.parent / entry).is_file(), entry
+              project = Path(tmp) / "demo"
+              project.mkdir()
+              (project / "build.py").write_text("raise RuntimeError('inspect ran project code')", encoding="utf-8")
+              tool = skill.parent / "scripts/workflow.py"
+              info = json.loads(subprocess.check_output([sys.executable, tool, "inspect"], env=env, cwd=project))
+              assert "build.py" in info["files"] and not (project / ".infra").exists()
+              skill.write_text(skill.read_text(encoding="utf-8") + "\n# local edit\n", encoding="utf-8")
+              res = subprocess.run(["uvx", "--no-cache", "--from", ".", "install-skill"], env=env, capture_output=True)
+              assert res.returncode != 0, "Expected install-skill to refuse overwriting local edit"
+              print("ISOLATED_INSTALL_OK")
+          PY
+      - name: Verify source repo has no instance topology or dirty files
+        shell: bash
+        run: |
+          test ! -e topology/physical.json
+          test -z "$(git status --porcelain)"

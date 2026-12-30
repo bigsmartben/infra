@@ -1,0 +1,93 @@
+name: Recover development identity
+run-name: "Restore · ${{ inputs.credential }} · ${{ inputs.device }}"
+on:
+  workflow_dispatch:
+    inputs:
+      credential: {type: string, required: true}
+      device: {type: string, required: true}
+      revision: {type: string, required: true}
+      project: {type: string, required: false}
+permissions:
+  contents: read
+jobs:
+  deliver:
+    if: >-
+      github.repository_id == '@REPO_ID@' && github.repository == '@REPOSITORY@' &&
+      github.ref == 'refs/heads/main' && github.actor_id == '@OWNER_ID@' &&
+      github.actor == '@OWNER@' && github.triggering_actor == '@OWNER@' &&
+      inputs.credential != 'recovery-rehearsal' && github.event.repository.private && github.run_attempt == 1 && github.sha == inputs.revision
+    runs-on: ubuntu-24.04
+    environment: infra-recovery
+    timeout-minutes: 5
+    steps:
+      - name: Install distribution age
+        run: sudo apt-get -qq update && sudo apt-get -qq install -y age
+      - name: Verify fixed recovery tool
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/scripts/rewrap.py?ref=$GITHUB_SHA" > rewrap.py
+          echo '@REWRAP_SHA@  rewrap.py' | sha256sum -c -
+      - name: Deliver one encrypted identity
+        env:
+          PROJECT: ${{ inputs.project }}
+          DEVICE: ${{ inputs.device }}
+          CREDENTIAL: ${{ inputs.credential }}
+          REVISION: ${{ inputs.revision }}
+          GH_TOKEN: ${{ github.token }}
+          INFRA_RECOVERY_KEY: ${{ secrets.INFRA_RECOVERY_KEY }}
+        run: python3 -I "$RUNNER_TEMP/rewrap.py"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: delivery-${{ github.run_id }}
+          path: ${{ runner.temp }}/delivery.age
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+  rehearsal:
+    if: >-
+      github.repository_id == '@REPO_ID@' && github.repository == '@REPOSITORY@' &&
+      github.ref == 'refs/heads/main' && github.actor_id == '@OWNER_ID@' &&
+      github.actor == '@OWNER@' && github.triggering_actor == '@OWNER@' &&
+      inputs.credential == 'recovery-rehearsal' && inputs.device == 'synthetic' && github.event.repository.private && github.run_attempt == 1 && github.sha == inputs.revision
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Install distribution age
+        run: sudo apt-get -qq update && sudo apt-get -qq install -y age
+      - name: Verify fixed recovery tool
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/scripts/rewrap.py?ref=$GITHUB_SHA" > rewrap.py
+          echo '@REWRAP_SHA@  rewrap.py' | sha256sum -c -
+      - name: Rehearse with disposable keys only
+        run: |
+          cd "$RUNNER_TEMP"
+          python3 -I - <<'PY'
+          import base64, hashlib, json, os, runpy, secrets
+          methods = runpy.run_path("rewrap.py")
+          age = methods["age"]
+          def pair():
+              try:
+                  key = age("age-keygen","-pq=false",data=b"")
+              except ValueError:
+                  key = age("age-keygen",data=b"")
+              return key,age("age-keygen","-y",data=key).decode().strip()
+          key,public = pair()
+          new,target = pair()
+          probe = secrets.token_bytes(128)
+          cipher = age("age","-r",public,data=probe)
+          run = os.environ["GITHUB_RUN_ID"]
+          result = methods["envelope"](cipher,key,public,hashlib.sha256(cipher).hexdigest(),target,dict(run=run))
+          with open("delivery.age","wb") as out:
+              out.write(result)
+          body = json.loads(age("age","-d","-i","-","delivery.age",data=new))
+          if body["run"] != run or body["recipient"] != target or base64.b64decode(body["payload"]) != probe:
+              raise SystemExit(1)
+          print("Synthetic recovery verified",run)
+          PY

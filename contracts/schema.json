@@ -1,0 +1,1213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "cmdb": {
+      "type": "object",
+      "required": [
+        "schema",
+        "id",
+        "data"
+      ],
+      "properties": {
+        "schema": {
+          "const": 3
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_.-]{0,99}$"
+        },
+        "data": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    },
+    "runtime": {
+      "type": "object",
+      "required": [
+        "schema",
+        "resource",
+        "source",
+        "scope",
+        "observed_at",
+        "ttl_seconds",
+        "state",
+        "reason"
+      ],
+      "properties": {
+        "schema": {
+          "const": 1
+        },
+        "resource": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "enum": [
+            "tailscale",
+            "github",
+            "ssh",
+            "service",
+            "agent"
+          ]
+        },
+        "scope": {
+          "enum": [
+            "node",
+            "runner",
+            "hostname",
+            "health",
+            "keys"
+          ]
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "ttl_seconds": {
+          "const": 60
+        },
+        "state": {
+          "enum": [
+            "online",
+            "offline",
+            "busy",
+            "ready",
+            "unknown",
+            "forbidden",
+            "expired",
+            "failed"
+          ]
+        },
+        "reason": {
+          "enum": [
+            null,
+            "permission_denied",
+            "timeout",
+            "not_visible",
+            "identity_changed",
+            "key_expired",
+            "unavailable",
+            "invalid_response",
+            "not_registered",
+            "verification_failed"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "cache": {
+      "type": "object",
+      "required": [
+        "body",
+        "sha256"
+      ],
+      "properties": {
+        "body": {
+          "type": "object",
+          "required": [
+            "schema",
+            "identity",
+            "commit",
+            "synced_at",
+            "inventory",
+            "routes",
+            "vault_index",
+            "topology"
+          ],
+          "properties": {
+            "schema": {
+              "const": 3
+            },
+            "identity": {
+              "type": "object",
+              "required": [
+                "repository",
+                "repo_id",
+                "owner",
+                "owner_id",
+                "schema"
+              ],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "repo_id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "owner": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "owner_id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "schema": {
+                  "const": 1
+                }
+              },
+              "additionalProperties": false
+            },
+            "commit": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$"
+            },
+            "synced_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "inventory": {
+              "type": "object"
+            },
+            "routes": {
+              "type": "object"
+            },
+            "vault_index": {
+              "type": "object"
+            },
+            "topology": {
+              "$ref": "#/$defs/topology"
+            }
+          },
+          "additionalProperties": false
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "verification": {
+      "type": "object",
+      "required": [
+        "schema",
+        "run",
+        "commit",
+        "sha256",
+        "verified_at",
+        "operation",
+        "source",
+        "destination",
+        "owner_session_locked"
+      ],
+      "properties": {
+        "schema": {
+          "const": 1
+        },
+        "run": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "verified_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "enum": [
+            "inspect",
+            "self",
+            "review",
+            "check"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_.-]{0,99}$"
+        },
+        "destination": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "owner_session_locked": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "credential": {
+      "type": "object",
+      "required": [
+        "schema",
+        "kind",
+        "owner",
+        "purpose",
+        "fingerprint",
+        "status",
+        "version",
+        "storage",
+        "valid_from",
+        "expires",
+        "encrypted",
+        "public",
+        "recipients",
+        "restore",
+        "class"
+      ],
+      "properties": {
+        "schema": {
+          "const": 1
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "purpose": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "revoked",
+            "retired"
+          ]
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "storage": {
+          "enum": [
+            "age",
+            "local",
+            "cloud"
+          ]
+        },
+        "valid_from": {
+          "type": "string",
+          "format": "date"
+        },
+        "expires": {
+          "type": "string",
+          "format": "date"
+        },
+        "encrypted": {
+          "type": "boolean"
+        },
+        "public": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "recipients": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_.-]{0,99}$"
+          }
+        },
+        "restore": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "account",
+              "scope"
+            ],
+            "properties": {
+              "device": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_.-]{0,99}$"
+              },
+              "account": {
+                "type": "string",
+                "minLength": 1
+              },
+              "scope": {
+                "const": "restore"
+              },
+              "project": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_.-]{0,99}$"
+              },
+              "platform": {
+                "const": "macOS"
+              }
+            },
+            "additionalProperties": false,
+            "oneOf": [
+              {
+                "required": [
+                  "device"
+                ]
+              },
+              {
+                "required": [
+                  "platform"
+                ]
+              }
+            ]
+          }
+        },
+        "class": {
+          "enum": [
+            "device",
+            "development",
+            "release"
+          ]
+        },
+        "team_id": {
+          "type": "string",
+          "pattern": "^[A-Z0-9]{10}$"
+        },
+        "certificate_type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "signing": {
+          "enum": [
+            "keychain",
+            "cloud"
+          ]
+        },
+        "profiles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_.-]{0,99}$"
+          }
+        },
+        "verification": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "device",
+              "verified_at",
+              "operation",
+              "result",
+              "fingerprint"
+            ],
+            "properties": {
+              "device": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_.-]{0,99}$"
+              },
+              "verified_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "operation": {
+                "enum": [
+                  "sign-test",
+                  "backup",
+                  "restore"
+                ]
+              },
+              "result": {
+                "enum": [
+                  "passed",
+                  "failed"
+                ]
+              },
+              "fingerprint": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "supersedes": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_.-]{0,99}$"
+        },
+        "cipher_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "format": {
+          "const": "infra-apple-v1"
+        },
+        "profile_sha256": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "apple-signing"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "team_id",
+              "certificate_type",
+              "signing"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "storage": {
+                "const": "age"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "cipher_sha256"
+            ],
+            "properties": {
+              "encrypted": {
+                "const": true
+              },
+              "recipients": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "endpoint": {
+      "type": "object",
+      "required": [
+        "protocol",
+        "transport",
+        "features"
+      ],
+      "properties": {
+        "protocol": {
+          "enum": [
+            "ssh",
+            "https",
+            "postgresql",
+            "adb",
+            "ssh-agent"
+          ]
+        },
+        "transport": {
+          "enum": [
+            "tcp",
+            "named-pipe",
+            "unix-socket",
+            "usb",
+            "local"
+          ]
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "interface": {
+          "enum": [
+            "tailscale",
+            "public",
+            "loopback",
+            "lan"
+          ]
+        },
+        "features": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "auth": {
+          "type": "string"
+        }
+      },
+      "if": {
+        "properties": {
+          "transport": {
+            "const": "tcp"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "port",
+          "interface"
+        ]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "port"
+              ]
+            },
+            {
+              "required": [
+                "interface"
+              ]
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "connection": {
+      "type": "object",
+      "required": [
+        "from",
+        "to",
+        "service",
+        "route",
+        "operations"
+      ],
+      "properties": {
+        "from": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_.-]{0,99}$"
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_.-]{0,99}$"
+        },
+        "service": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_.-]{0,99}$"
+        },
+        "route": {
+          "enum": [
+            "tailscale",
+            "public",
+            "git",
+            "local",
+            "usb",
+            "outbound"
+          ]
+        },
+        "operations": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z-]+\\.[a-z]+$"
+          }
+        },
+        "status": {
+          "enum": [
+            "active",
+            "revoked"
+          ]
+        },
+        "paths": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^/"
+          }
+        },
+        "user": {
+          "type": "string",
+          "minLength": 1
+        },
+        "identity": {
+          "type": "string"
+        },
+        "config": {
+          "type": "string"
+        },
+        "known_hosts": {
+          "type": "string"
+        },
+        "client_fingerprint": {
+          "type": "string",
+          "pattern": "^SHA256:[A-Za-z0-9+/]{43}$"
+        },
+        "host_fingerprint": {
+          "type": "string",
+          "pattern": "^SHA256:[A-Za-z0-9+/]{43}$"
+        },
+        "host_key_type": {
+          "enum": [
+            "ssh-ed25519",
+            "ssh-rsa"
+          ]
+        },
+        "credential": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "check": {
+          "type": "string"
+        },
+        "expected_hostname": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "verified_on": {
+          "type": "string",
+          "format": "date"
+        },
+        "address": {
+          "type": "string"
+        }
+      },
+      "if": {
+        "required": [
+          "host_key_type"
+        ],
+        "properties": {
+          "host_key_type": {
+            "const": "ssh-rsa"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "check"
+        ],
+        "properties": {
+          "route": {
+            "const": "git"
+          },
+          "check": {
+            "const": "git-auth"
+          },
+          "operations": {
+            "items": {
+              "enum": [
+                "git.fetch",
+                "git.push"
+              ]
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "topology": {
+      "type": "object",
+      "required": [
+        "schema",
+        "generator",
+        "inputs",
+        "nodes",
+        "endpoints",
+        "connections"
+      ],
+      "properties": {
+        "schema": {
+          "const": 1
+        },
+        "generator": {
+          "const": "infra-topology/1"
+        },
+        "inputs": {
+          "type": "object",
+          "required": [
+            "contract",
+            "sha256"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "contract": {
+              "const": 3
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        },
+        "nodes": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_.-]{0,99}$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "kind",
+              "lifecycle",
+              "platform"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "enum": [
+                  "device",
+                  "external"
+                ]
+              },
+              "lifecycle": {
+                "enum": [
+                  "active",
+                  "external"
+                ]
+              },
+              "platform": {
+                "type": "string"
+              },
+              "hostname": {
+                "type": "string"
+              },
+              "via": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_.-]{0,99}$"
+              },
+              "interfaces": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "const": "tailscale"
+                    },
+                    "node_id": {
+                      "type": "string"
+                    },
+                    "address": {
+                      "type": "string"
+                    },
+                    "fqdn": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "endpoints": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_.-]{0,99}$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "node",
+              "service",
+              "protocol",
+              "transport",
+              "features"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "node": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_.-]{0,99}$"
+              },
+              "service": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_.-]{0,99}$"
+              },
+              "protocol": {
+                "enum": [
+                  "ssh",
+                  "https",
+                  "postgresql",
+                  "adb",
+                  "ssh-agent"
+                ]
+              },
+              "transport": {
+                "enum": [
+                  "tcp",
+                  "named-pipe",
+                  "unix-socket",
+                  "usb",
+                  "local"
+                ]
+              },
+              "port": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 65535
+              },
+              "interface": {
+                "enum": [
+                  "tailscale",
+                  "public",
+                  "loopback",
+                  "lan"
+                ]
+              },
+              "features": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string"
+                }
+              },
+              "auth": {
+                "type": "string"
+              },
+              "host_fingerprint": {
+                "type": "string",
+                "pattern": "^SHA256:[A-Za-z0-9+/]{43}$"
+              }
+            }
+          }
+        },
+        "connections": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_.-]{0,99}$"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "from",
+              "to",
+              "route",
+              "operations"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "from": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_.-]{0,99}$"
+              },
+              "to": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_.-]{0,99}$"
+              },
+              "route": {
+                "enum": [
+                  "tailscale",
+                  "public",
+                  "git",
+                  "local",
+                  "usb",
+                  "outbound"
+                ]
+              },
+              "operations": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z-]+\\.[a-z]+$"
+                }
+              },
+              "paths": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "pattern": "^/"
+                }
+              },
+              "user": {
+                "type": "string"
+              },
+              "identity": {
+                "type": "string"
+              },
+              "client_fingerprint": {
+                "type": "string",
+                "pattern": "^SHA256:[A-Za-z0-9+/]{43}$"
+              },
+              "host_fingerprint": {
+                "type": "string",
+                "pattern": "^SHA256:[A-Za-z0-9+/]{43}$"
+              },
+              "credential": {
+                "type": "string"
+              },
+              "address": {
+                "type": "string"
+              },
+              "verified_on": {
+                "type": "string",
+                "format": "date"
+              }
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "project": {
+      "type": "object",
+      "required": [
+        "schema",
+        "repository",
+        "repo_id",
+        "status",
+        "grants"
+      ],
+      "properties": {
+        "schema": {
+          "const": 1
+        },
+        "repository": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9-]+/[a-zA-Z0-9_.-]+$"
+        },
+        "repo_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "enum": [
+            "active",
+            "revoked"
+          ]
+        },
+        "grants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "operation",
+              "component",
+              "target",
+              "revision",
+              "entry"
+            ],
+            "properties": {
+              "operation": {
+                "enum": [
+                  "build",
+                  "deploy",
+                  "start",
+                  "stop",
+                  "restart",
+                  "status",
+                  "install"
+                ]
+              },
+              "kind": {
+                "enum": [
+                  "service",
+                  "desktop",
+                  "mobile"
+                ]
+              },
+              "component": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_.-]{0,99}$"
+              },
+              "target": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_.-]{0,99}$"
+              },
+              "revision": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              "entry": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_.@/-]{0,199}$"
+              },
+              "artifact": {
+                "type": "string",
+                "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_.@/-]{0,199}$"
+              },
+              "adapter": {
+                "type": "object",
+                "required": [
+                  "workflow",
+                  "executor",
+                  "job",
+                  "step"
+                ],
+                "properties": {
+                  "workflow": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  },
+                  "executor": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  },
+                  "job": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "step": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  }
+                },
+                "additionalProperties": false
+              },
+              "package": {
+                "type": "string",
+                "pattern": "^[a-zA-Z][a-zA-Z0-9_.]+$"
+              },
+              "activity": {
+                "type": "string",
+                "pattern": "^\\.?[a-zA-Z][a-zA-Z0-9_.]*$"
+              },
+              "defaultTarget": {
+                "type": "boolean"
+              },
+              "evidence": {
+                "type": "object",
+                "required": [
+                  "sha256"
+                ],
+                "properties": {
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "run": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "attempt": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "operation": {
+                      "enum": [
+                        "build",
+                        "deploy",
+                        "install"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "artifact"
+                  ]
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "operation": {
+                      "enum": [
+                        "build",
+                        "deploy",
+                        "start",
+                        "stop",
+                        "restart",
+                        "status"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "adapter"
+                  ]
+                },
+                "else": {
+                  "required": [
+                    "package"
+                  ],
+                  "not": {
+                    "required": [
+                      "adapter"
+                    ]
+                  }
+                }
+              },
+              {
+                "if": {
+                  "required": [
+                    "activity"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "package"
+                  ]
+                }
+              }
+            ],
+            "additionalProperties": false
+          }
+        },
+        "signing_grants": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/cmdb"
+    },
+    {
+      "$ref": "#/$defs/runtime"
+    },
+    {
+      "$ref": "#/$defs/cache"
+    },
+    {
+      "$ref": "#/$defs/verification"
+    },
+    {
+      "$ref": "#/$defs/credential"
+    },
+    {
+      "$ref": "#/$defs/endpoint"
+    },
+    {
+      "$ref": "#/$defs/connection"
+    },
+    {
+      "$ref": "#/$defs/topology"
+    },
+    {
+      "$ref": "#/$defs/project"
+    }
+  ]
+}

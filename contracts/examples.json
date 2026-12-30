@@ -1,0 +1,232 @@
+{
+  "cmdb": {
+    "schema": 3,
+    "id": "mac-a",
+    "data": {
+      "platform": "macOS",
+      "hostname": "example",
+      "targets": []
+    }
+  },
+  "runtime": {
+    "schema": 1,
+    "resource": "mac-a",
+    "observed_at": "2026-01-01T12:00:00+00:00",
+    "source": "tailscale",
+    "scope": "node",
+    "ttl_seconds": 60,
+    "state": "offline",
+    "reason": null
+  },
+  "verification": {
+    "schema": 1,
+    "run": 12,
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "verified_at": "2026-01-01T12:00:00+00:00",
+    "operation": "check",
+    "source": "win-a",
+    "destination": "win-b",
+    "owner_session_locked": true
+  },
+  "credential": {
+    "schema": 1,
+    "kind": "apple-signing",
+    "owner": "example",
+    "team_id": "AB12CD34EF",
+    "purpose": "development",
+    "certificate_type": "Apple Development",
+    "fingerprint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "valid_from": "2026-01-01",
+    "expires": "2027-01-01",
+    "storage": "age",
+    "signing": "keychain",
+    "public": "developer-v1.cer",
+    "encrypted": true,
+    "version": 1,
+    "status": "active",
+    "recipients": [
+      "github-recovery-v1"
+    ],
+    "restore": [
+      {
+        "account": "example",
+        "device": "mac-a",
+        "scope": "restore"
+      }
+    ],
+    "profiles": [],
+    "verification": [],
+    "cipher_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "class": "development",
+    "format": "infra-apple-v1",
+    "profile_sha256": []
+  },
+  "cache": {
+    "body": {
+      "identity": {
+        "repository": "example/fleet",
+        "repo_id": 12,
+        "owner": "example",
+        "owner_id": 3,
+        "schema": 1
+      },
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "schema": 3,
+      "synced_at": "2026-01-01T12:00:00+00:00",
+      "inventory": {
+        "windows_policy": {},
+        "hosted_targets": [],
+        "cloud": {},
+        "domains": {},
+        "devices": {},
+        "tailscale": {},
+        "windows": {},
+        "services": {},
+        "runners": {},
+        "connections": {}
+      },
+      "routes": {
+        "projects": {},
+        "devices": {}
+      },
+      "vault_index": {
+        "entries": {},
+        "recipients": {}
+      },
+      "topology": {
+        "schema": 1,
+        "generator": "infra-topology/1",
+        "inputs": {
+          "contract": 3,
+          "sha256": "8578c50cf490fd3b7443abc34da0372af39cff3b7a7d854527dd11bb05415be7"
+        },
+        "nodes": {},
+        "endpoints": {},
+        "connections": {}
+      }
+    },
+    "sha256": "9e5400f3c640bf162638b9af605094070bf2942fdf3cda1064b32028ecb73caf"
+  },
+  "endpoint": {
+    "protocol": "ssh",
+    "transport": "tcp",
+    "port": 22,
+    "interface": "tailscale",
+    "features": [
+      "exec",
+      "sftp"
+    ]
+  },
+  "connection": {
+    "from": "win-a",
+    "to": "linux-b",
+    "service": "sshd-linux-b",
+    "route": "tailscale",
+    "operations": [
+      "sftp.get",
+      "sftp.list"
+    ],
+    "paths": [
+      "/srv/exchange"
+    ],
+    "user": "exchange",
+    "client_fingerprint": "SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "host_fingerprint": "SHA256:BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+    "verified_on": "2026-01-01"
+  },
+  "topology": {
+    "schema": 1,
+    "generator": "infra-topology/1",
+    "inputs": {
+      "contract": 3,
+      "sha256": "814a621ca0d4caf5ad4dac57c799acb7b1430d2ebba5b2635bb1bd60baf8513a"
+    },
+    "nodes": {
+      "win-a": {
+        "kind": "device",
+        "lifecycle": "active",
+        "platform": "windows",
+        "hostname": "win-a",
+        "interfaces": [
+          {
+            "name": "tailscale",
+            "node_id": "nA",
+            "address": "100.64.0.1",
+            "fqdn": "win-a.example.ts.net"
+          }
+        ]
+      },
+      "linux-b": {
+        "kind": "device",
+        "lifecycle": "active",
+        "platform": "linux",
+        "hostname": "linux-b",
+        "interfaces": [
+          {
+            "name": "tailscale",
+            "node_id": "nB",
+            "address": "100.64.0.2",
+            "fqdn": "linux-b.example.ts.net"
+          }
+        ]
+      }
+    },
+    "endpoints": {
+      "sshd-linux-b": {
+        "node": "linux-b",
+        "service": "sshd-linux-b",
+        "protocol": "ssh",
+        "transport": "tcp",
+        "features": [
+          "exec",
+          "sftp"
+        ],
+        "port": 22,
+        "interface": "tailscale",
+        "host_fingerprint": "SHA256:BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+      }
+    },
+    "connections": {
+      "exchange": {
+        "to": "sshd-linux-b",
+        "route": "tailscale",
+        "operations": [
+          "sftp.get",
+          "sftp.list"
+        ],
+        "from": "win-a",
+        "user": "exchange",
+        "client_fingerprint": "SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "host_fingerprint": "SHA256:BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+        "paths": [
+          "/srv/exchange"
+        ],
+        "verified_on": "2026-01-01"
+      }
+    }
+  },
+  "project": {
+    "schema": 1,
+    "repository": "example/demo",
+    "repo_id": 123,
+    "status": "active",
+    "grants": [
+      {
+        "operation": "build",
+        "kind": "desktop",
+        "target": "win-a",
+        "component": "host",
+        "revision": "dddddddddddddddddddddddddddddddddddddddd",
+        "entry": "scripts/build.py",
+        "artifact": "demo-host.exe",
+        "adapter": {
+          "workflow": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "executor": "cccccccccccccccccccccccccccccccccccccccc",
+          "job": "execute",
+          "step": "Execute lifecycle operation"
+        }
+      }
+    ]
+  }
+}

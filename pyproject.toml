@@ -1,0 +1,51 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "infra"
+version = "2.0.0"
+requires-python = ">=3.11"
+description = "Install the infra Agent Skill for the current user"
+
+[project.scripts]
+install-skill = "infra_skill.installer:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["infra_skill"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"skills/infra/SKILL.md" = "infra_skill/skill/SKILL.md"
+"scripts/bootstrap.py" = "infra_skill/skill/scripts/bootstrap.py"
+"scripts/onboard.py" = "infra_skill/skill/scripts/onboard.py"
+"scripts/guard.py" = "infra_skill/skill/scripts/guard.py"
+"scripts/infra.py" = "infra_skill/skill/scripts/infra.py"
+"scripts/vault.py" = "infra_skill/skill/scripts/vault.py"
+"scripts/bundles.py" = "infra_skill/skill/scripts/bundles.py"
+"scripts/windows" = "infra_skill/skill/scripts/windows"
+"scripts/linux" = "infra_skill/skill/scripts/linux"
+"templates" = "infra_skill/skill/templates"
+"policies/operations.md" = "infra_skill/skill/policies/operations.md"
+"runbooks" = "infra_skill/skill/runbooks"
+"docs" = "infra_skill/skill/docs"
+"features" = "infra_skill/skill/features"
+"inventory/README.md" = "infra_skill/skill/inventory/README.md"
+"vault/README.md" = "infra_skill/skill/vault/README.md"
+"inventory/assets.json" = "infra_skill/skill/inventory/assets.json"
+"inventory.json" = "infra_skill/skill/inventory.json"
+"vault/index.json" = "infra_skill/skill/vault/index.json"
+".gitignore" = "infra_skill/skill/.gitignore"
+".gitattributes" = "infra_skill/skill/.gitattributes"
+"scripts/device.py" = "infra_skill/skill/scripts/device.py"
+"scripts/cmdb.py" = "infra_skill/skill/scripts/cmdb.py"
+"scripts/workflow.py" = "infra_skill/skill/scripts/workflow.py"
+"scripts/runtime.py" = "infra_skill/skill/scripts/runtime.py"
+"scripts/credentials.py" = "infra_skill/skill/scripts/credentials.py"
+"contracts" = "infra_skill/skill/contracts"
+"scripts/recovery.py" = "infra_skill/skill/scripts/recovery.py"
+"scripts/rewrap.py" = "infra_skill/skill/scripts/rewrap.py"
+"scripts/identity.swift" = "infra_skill/skill/scripts/identity.swift"
+"scripts/adapters.py" = "infra_skill/skill/scripts/adapters.py"
+"scripts/topology.py" = "infra_skill/skill/scripts/topology.py"
+"scripts/transaction.py" = "infra_skill/skill/scripts/transaction.py"
+"scripts/migrate.py" = "infra_skill/skill/scripts/migrate.py"

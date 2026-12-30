@@ -1,0 +1,69 @@
+name: Device onboarding
+run-name: "Device · ${{ inputs.target }} · ${{ inputs.operation }} · ${{ inputs.peer }}"
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Registered Windows device ID
+        type: string
+        required: true
+      operation:
+        description: Inspect service, verify SSH or request Windows approval
+        type: choice
+        options: [inspect, self, check, review]
+        default: inspect
+        required: true
+      peer:
+        description: Registered peer ID for check or review
+        type: string
+        required: false
+permissions:
+  contents: read
+jobs:
+  device:
+    if: >-
+      github.repository_id == '@REPO_ID@' && github.repository == '@REPOSITORY@' && github.ref == 'refs/heads/main' &&
+      github.actor == '@OWNER@' && github.actor_id == '@OWNER_ID@' &&
+      github.triggering_actor == '@OWNER@' &&
+      (inputs.operation == 'inspect' || inputs.operation == 'self' || inputs.operation == 'check' || inputs.operation == 'review')
+    runs-on: ${{ format('infra-{0}', inputs.target) }}
+    timeout-minutes: 7
+    env:
+      TARGET: ${{ inputs.target }}
+      PEER: ${{ inputs.peer }}
+      OPERATION: ${{ inputs.operation }}
+    steps:
+      - name: Verify registered device and private commit
+        shell: cmd
+        env:
+          JOB_TOKEN: ${{ github.token }}
+        run: |
+          @echo off
+          powershell.exe -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -Command ^
+            "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue';" ^
+            "$uri='https://api.github.com/repos/@REPOSITORY@';" ^
+            "$headers=@{Authorization=('Bearer '+$env:JOB_TOKEN);Accept='application/vnd.github+json'};" ^
+            "if (!(Invoke-RestMethod $uri -Headers $headers).private) { throw 'Expected private repository' };" ^
+            "if ((Invoke-RestMethod ($uri+'/commits/'+$env:GITHUB_SHA) -Headers $headers).sha -cne $env:GITHUB_SHA) { throw 'Wrong commit' };" ^
+            "$t=$env:TARGET; $p=$env:PEER; $label='infra-'+$t; $ids=@($t)+@($p | Where-Object {$_});" ^
+            "foreach ($i in $ids) { if ($i -cnotmatch '\A[a-z][a-z0-9-]{0,39}\z') {throw 'Invalid device ID'} };" ^
+            "$get={param($g,$i) try {$f=Invoke-RestMethod ($uri+'/contents/inventory/'+$g+'/'+$i+'.json?ref='+$env:GITHUB_SHA) -Headers $headers} catch {return $null}; $r=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($f.content)) | ConvertFrom-Json; if ($r.schema -ne 3 -or $r.id -cne $i) {throw 'Invalid inventory record'}; $r.data};" ^
+            "$a=[pscustomobject]@{devices=@{};tailscale=@{};windows=@{};runners=@{}}; foreach ($i in $ids) { foreach ($g in 'devices','tailscale','windows') { $a.$g[$i]=& $get $g $i } }; $a.runners[$label]=& $get runners $label;" ^
+            "if ($t -cnotmatch '\A[a-z][a-z0-9-]{0,39}\z' -or !$a.windows.$t -or $a.runners.$label.device -cne $t -or $label -cne $env:RUNNER_NAME -or $a.devices.$t.hostname -ne $env:COMPUTERNAME) {throw 'Unregistered runner'};" ^
+            "if ((Invoke-RestMethod ($uri+'/commits/main') -Headers $headers).sha -cne $env:GITHUB_SHA) {throw 'Stale main'};" ^
+            "$root='C:\ProgramData\DevInfra-@REPO_ID@'; . ($root+'\common.ps1'); $me=Read-Record ($root+'\self.json');" ^
+            "$current=Get-ProfileRecord $a $t; $status=$a.devices.$t.status;" ^
+            "if ($a.windows.$t.trust -cne 'authorized' -or ($status -and $status -cne 'active') -or ($current|ConvertTo-Json -Compress) -cne ($me|ConvertTo-Json -Compress) -or $me.fingerprint -cne $a.windows.$t.client_fingerprint -or (Get-KeyFingerprint $me.hostKey) -cne $a.tailscale.$t.host_fingerprint) {throw 'Local identity changed'};" ^
+            "if ($env:OPERATION -in 'review','check') {" ^
+            "if ($p -cnotmatch '\A[a-z][a-z0-9-]{0,39}\z' -or $t -eq $p -or $a.windows.$p.trust -cne 'authorized' -or ($a.devices.$p.status -and $a.devices.$p.status -cne 'active')) {throw 'Unregistered peer'};" ^
+            "$peer=Get-ProfileRecord $a $p; $pin=$root+'\peers\'+$p+'.json';" ^
+            "if ($peer.fingerprint -cne $a.windows.$p.client_fingerprint -or ((Test-Path -LiteralPath $pin) -and ((Read-Record $pin)|ConvertTo-Json -Compress) -cne ($peer|ConvertTo-Json -Compress))) {throw 'Peer identity changed'};" ^
+            "$src,$dst=if ($env:OPERATION -eq 'review') {$p,$t} else {$t,$p}; if ($a.windows.$dst.blocked_from.$src) {throw 'Direction blocked'} };" ^
+            "Write-Output ('Checked private infra '+$env:GITHUB_SHA)"
+          exit /b %ERRORLEVEL%
+      - name: Check installed service and request fixed operation
+        shell: cmd
+        run: |
+          @echo off
+          powershell.exe -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File C:\ProgramData\DevInfra-@REPO_ID@\job.ps1
+          exit /b %ERRORLEVEL%

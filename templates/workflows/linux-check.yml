@@ -1,0 +1,39 @@
+name: Linux node check
+run-name: "Linux check · ${{ inputs.target }} · ${{ inputs.operation }}"
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Registered Linux device ID
+        type: string
+        required: true
+      operation:
+        description: Fixed operation
+        type: choice
+        options: [inspect, self, check]
+        default: inspect
+      peer:
+        description: Registered peer for check
+        type: string
+        required: false
+permissions:
+  contents: read
+jobs:
+  device:
+    if: >-
+      github.repository_id == '@REPO_ID@' && github.repository == '@REPOSITORY@' && github.ref == 'refs/heads/main' &&
+      github.actor == '@OWNER@' && github.actor_id == '@OWNER_ID@' &&
+      github.triggering_actor == '@OWNER@'
+    runs-on: ${{ format('infra-{0}', inputs.target) }}
+    timeout-minutes: 7
+    env:
+      TARGET: ${{ inputs.target }}
+      OPERATION: ${{ inputs.operation }}
+      PEER: ${{ inputs.peer }}
+    steps:
+      - name: Verify registered device and private commit
+        env:
+          JOB_TOKEN: ${{ github.token }}
+        run: python3 /opt/infra-@REPO_ID@/verify.py
+      - name: Fixed operation through the owner service
+        run: bash /opt/infra-@REPO_ID@/job.sh
