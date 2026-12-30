@@ -12,7 +12,7 @@ import runtime
 import topology
 from cmdb import ensure
 
-ALLOWED_INPUTS = {"project", "component", "target", "source", "version", "operation", "launch", "artifact_id"}
+ALLOWED_INPUTS = {"project", "component", "target", "executor", "source", "version", "operation", "launch", "artifact_id"}
 ADAPTER_JOB = "execute"
 ADAPTER_STEP = "Execute lifecycle operation"
 
@@ -68,6 +68,9 @@ def authorize(root, env, inputs, api, *, select=False):
                    for c in graph["connections"].values()), "USB authorization missing")
     else:
         executor_node = target
+    raw_executor = str(inputs.get("executor") or "").strip()
+    if raw_executor:
+        ensure(raw_executor == executor_node, "Executor input does not match authorized topology")
     executor_device = graph["nodes"][executor_node]
     runner_name = "infra-" + executor_node
     runner = read("inventory/runners/" + runner_name + ".json")

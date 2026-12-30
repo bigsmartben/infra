@@ -9,6 +9,7 @@ if (!(Test-Path -LiteralPath "$root\common.ps1") -or
 }
 $me = Read-Record "$root\self.json"
 $target = [string]$env:TARGET
+$executor = [string]$env:EXECUTOR
 $component = [string]$env:COMPONENT
 $operation = [string]$env:OPERATION
 $source = [string]$env:SOURCE
@@ -21,6 +22,7 @@ $runId = [string]$env:GITHUB_RUN_ID
 $attempt = [string]$env:GITHUB_RUN_ATTEMPT
 
 if ($env:GITHUB_JOB -cne 'execute' -or
+    ($executor -and $executor -cne $me.id) -or
     $operation -cnotin 'build','deploy','start','stop','restart','status' -or
     $source -cnotin 'source','artifact','none' -or
     $launch -cnotin 'true','false' -or

@@ -48,7 +48,7 @@ flowchart TB
         CMDB["私有实例仓 · infra-cmdb\n(main: CMDB 事实 + topology/physical.json + Vault)"]
         APP["业务仓 · 工程入口和原生工作流"]
         ACT["GitHub Actions 控制面\n(HTTPS 443)"]
-        HRUN["GitHub 托管 Runner\n(ubuntu-24.04 · 临时隔离执行\nCI 拓扑防漂移 / 证书恢复 / 路由选择)"]
+        HRUN["GitHub 托管 Runner\n(ubuntu-24.04 · 临时隔离执行\nCI 拓扑防漂移 / 证书恢复 / 云端校验)"]
     end
 
     subgraph TS["个人 Tailscale 私网 (加密 Mesh)"]
@@ -102,7 +102,7 @@ flowchart TB
 Runner 本质上都是 GitHub Actions 的任务执行器，仅按运行位置分为两类：
 
 - **自托管 Runner（Self-hosted）**：安装在自有正式节点上的系统后台服务，仅主动向 GitHub 发起 HTTPS 443 出站连接拉取作业，不在本机监听入站端口；用于需要本机环境、私网权限或 USB 真机的任务。自托管 Runner 的安装、升级与异常实例收口**唯一归属 `infra` Bootstrap**，由 Agent 在 Harness 中与用户交互确权（登录、角色选择、系统提权与冲突清理确认）后完成；日常运行必须保持**用户零配置、零感知、零前台窗口**——无需用户判断或配置“开机自启还是登录后自启”，由平台适配器自动托管为系统原生无窗口后台服务（Windows 为 Session 0 自动延迟系统服务，Linux 为 `systemd` 系统服务配合 `linger`，macOS 为 `launchd` `LaunchAgents` 登录后静默后台服务）。严禁在任何目录（含业务仓或 `%LOCALAPPDATA%` 等用户目录）直接启动交互式 `run.cmd` / `run.sh` 或注册会弹出前台终端窗口的登录启动项。手机通过已登记宿主的 USB 端点操作，可在宿主本地执行或经已授权的 SSH/SFTP 交接。WSL 发行版只有在启用 `systemd` 且拥有独立 Tailscale 身份、SSH 服务、设备密钥和自己的后台 Runner 时才作为独立 Linux 节点接入，否则只作为宿主的本地环境，不单独建模。
-- **GitHub 托管 Runner（Hosted）**：GitHub 云端按需启动的临时隔离虚拟机（如 `ubuntu-24.04`、`macos-26`），用于不依赖私网机器的中立任务，例如 CI 拓扑防漂移校验、证书隔离重加密、目标执行器路由选择和云端工具链验证。
+- **GitHub 托管 Runner（Hosted）**：GitHub 云端按需启动的临时隔离虚拟机（如 `ubuntu-24.04`、`macos-26`），用于不依赖私网机器的中立任务，例如 CI 拓扑防漂移校验、证书隔离重加密和按需云端工具链验证。
 
 每台正式节点只绑定一套属于用户私有 `infra-cmdb` 的自托管 Runner；源码仓与业务仓均不挂载各自独立的自托管 Runner。
 

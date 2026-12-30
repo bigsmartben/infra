@@ -3,14 +3,24 @@ on:
   push:
     branches: [main, "issue-*"]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      run_windows:
+        description: Also run Windows cloud verification (2x hosted minutes)
+        type: boolean
+        default: true
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   verify:
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-24.04, windows-latest]
+    if: matrix.os == 'ubuntu-24.04' || (github.event_name == 'workflow_dispatch' && inputs.run_windows)
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:

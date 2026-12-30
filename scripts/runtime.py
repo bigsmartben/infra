@@ -727,6 +727,8 @@ def project_lifecycle(source, args, operation=None, root=None, call_gh=None, api
                               source.get("identity", {}).get("repo_id"))
     inputs = dict(project=project_id, component=args.component, target=node, source=source_kind,
                   version=head, operation=op, launch="true" if launch_flag else "false")
+    if executor_node != node:
+        inputs["executor"] = executor_node
     if op == "deploy":
         inputs["artifact_id"] = artifact_id
     workflow = "deploy.yml"

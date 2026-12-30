@@ -31,10 +31,12 @@ class InstanceTests(unittest.TestCase):
     def test_optional_build_adapter(self):
         record = json.loads((ROOT / ".infra.json").read_text(encoding="utf-8"))
         workflow = (ROOT / ".github/workflows/deploy.yml").read_text(encoding="utf-8")
-        for value in ("needs.select.outputs.runner", "scripts/guard.py --select", "Authorize private operation",
+        for value in ("format('infra-{0}', inputs.executor || inputs.target)", "Authorize private operation",
                       "Execute lifecycle operation", "scripts/execute.py", "steps.lifecycle.outputs.receipt",
                       "contents: read", "actions: read", "deploy", "start", "stop", "restart", "status"):
             self.assertIn(value, workflow)
+        self.assertNotIn("ubuntu-24.04", workflow)
+        self.assertNotIn("windows-latest", workflow)
         self.assertIn("receipt.json", (ROOT / "scripts/execute.py").read_text(encoding="utf-8"))
         self.assertNotIn("workflow run", workflow)
         self.assertNotIn("client-job.ps1", workflow.lower())
